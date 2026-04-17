@@ -83,6 +83,11 @@ type CustomerListApiRecord = CustomerListItem & {
 };
 
 type NormalizedCustomerRow = CustomerListItem;
+type IntelligenceCustomerRow = {
+  customer_id: number;
+  customer_name: string;
+  customer_number?: string | null;
+};
 
 const toNumber = (value: unknown): number => {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
@@ -117,6 +122,11 @@ export default function CustomersPage() {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [toast, setToast] = useState("");
   const [intelligencePeriod, setIntelligencePeriod] = useState<"mtd" | "qtd" | "ytd" | "ltm">("ytd");
+  const [intelligenceFilter, setIntelligenceFilter] = useState<{
+    key: string;
+    label: string;
+    customerIds: number[];
+  } | null>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const filters: CustomerFilters = useMemo(
@@ -139,17 +149,22 @@ export default function CustomersPage() {
     () => (customers ?? []).map((row) => normalizeCustomerRow(row as CustomerListApiRecord)),
     [customers],
   );
+  const intelligenceFilterIds = useMemo(() => new Set(intelligenceFilter?.customerIds ?? []), [intelligenceFilter]);
+  const displayedCustomers = useMemo(() => {
+    if (!intelligenceFilter) return normalizedCustomers;
+    return normalizedCustomers.filter((row) => intelligenceFilterIds.has(row.id));
+  }, [intelligenceFilter, intelligenceFilterIds, normalizedCustomers]);
 
   const kpis = useMemo(
     () => ({
-      customers: normalizedCustomers.length,
-      ytdRevenue: normalizedCustomers.reduce((sum, row) => sum + toNumber(row.total_revenue), 0),
-      outstandingAr: normalizedCustomers.reduce((sum, row) => sum + toNumber(row.outstanding_ar), 0),
-      atRisk: normalizedCustomers.filter((row) => row.payment_score === "at-risk").length,
+      customers: displayedCustomers.length,
+      ytdRevenue: displayedCustomers.reduce((sum, row) => sum + toNumber(row.total_revenue), 0),
+      outstandingAr: displayedCustomers.reduce((sum, row) => sum + toNumber(row.outstanding_ar), 0),
+      atRisk: displayedCustomers.filter((row) => row.payment_score === "at-risk").length,
     }),
-    [normalizedCustomers],
+    [displayedCustomers],
   );
-  const visibleCustomerIds = useMemo(() => normalizedCustomers.map((customer) => customer.id), [normalizedCustomers]);
+  const visibleCustomerIds = useMemo(() => displayedCustomers.map((customer) => customer.id), [displayedCustomers]);
   const allVisibleSelected = visibleCustomerIds.length > 0 && visibleCustomerIds.every((id) => selectedRows.includes(id));
   const someVisibleSelected = visibleCustomerIds.some((id) => selectedRows.includes(id));
   const selectedPeriodLabel = PERIOD_OPTIONS.find((option) => option.value === intelligencePeriod)?.label ?? "YTD";
@@ -177,7 +192,8 @@ export default function CustomersPage() {
       label: `Fastest Growing ${selectedPeriodLabel}`,
       icon: TrendingUp,
       tint: "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20",
-      row: growthLeader,
+      key: "fastest_growing",
+      rows: intelligence?.fastest_growing ?? [],
       value: growthLeader?.change_percent != null ? `${growthLeader.change_percent > 0 ? "+" : ""}${growthLeader.change_percent.toFixed(0)}%` : "—",
       meta: growthLeader ? formatCurrency(growthLeader.revenue) : "No growth signal yet",
     },
@@ -185,7 +201,8 @@ export default function CustomersPage() {
       label: "Biggest Decline",
       icon: TrendingDown,
       tint: "bg-amber-50 text-amber-700 dark:bg-amber-900/20",
-      row: declineLeader,
+      key: "biggest_decline",
+      rows: intelligence?.biggest_declines ?? [],
       value: declineLeader?.change_percent != null ? `${declineLeader.change_percent.toFixed(0)}%` : "—",
       meta: declineLeader ? formatCurrency(declineLeader.revenue) : "No decline signal yet",
     },
@@ -193,7 +210,8 @@ export default function CustomersPage() {
       label: "Largest Overdue",
       icon: AlertTriangle,
       tint: "bg-red-50 text-red-700 dark:bg-red-900/20",
-      row: overdueLeader,
+      key: "largest_overdue",
+      rows: intelligence?.largest_overdue ?? [],
       value: overdueLeader ? formatCurrency(overdueLeader.overdue_amount) : "—",
       meta: overdueLeader ? `${formatCurrency(overdueLeader.outstanding_ar)} total open` : "Nothing overdue",
     },
@@ -201,7 +219,8 @@ export default function CustomersPage() {
       label: "Dormant Customers",
       icon: Boxes,
       tint: "bg-violet-50 text-violet-700 dark:bg-violet-900/20",
-      row: intelligence?.dormant_customers?.[0] ?? null,
+      key: "dormant_customers",
+      rows: intelligence?.dormant_customers ?? [],
       value: String(intelligence?.dormant_count ?? 0),
       meta: intelligence?.dormant_customers?.length ? "Top dormant accounts by value" : "No dormant accounts surfaced",
     },
@@ -209,7 +228,8 @@ export default function CustomersPage() {
       label: "Top 10 Concentration",
       icon: BarChart3,
       tint: "bg-blue-50 text-blue-700 dark:bg-blue-900/20",
-      row: null,
+      key: "top_10_concentration",
+      rows: [],
       value: intelligence ? formatPercent(intelligence.concentration.top_10_share_percent, 0) : "—",
       meta: intelligence ? `Top customer ${formatPercent(intelligence.concentration.top_customer_share_percent, 0)}` : "No concentration data",
     },
@@ -217,11 +237,21 @@ export default function CustomersPage() {
       label: "Collections Priority",
       icon: Activity,
       tint: "bg-orange-50 text-orange-700 dark:bg-orange-900/20",
-      row: intelligence?.collections_priority?.[0] ?? null,
+      key: "collections_priority",
+      rows: intelligence?.collections_priority ?? [],
       value: String(intelligence?.collections_priority_count ?? 0),
       meta: intelligence?.collections_priority?.length ? "Highest overdue revenue accounts" : "No priority collections accounts",
     },
   ];
+
+  const applyIntelligenceFilter = (card: { key: string; label: string; rows: IntelligenceCustomerRow[] }) => {
+    if (!card.rows.length) return;
+    setIntelligenceFilter({
+      key: card.key,
+      label: card.label,
+      customerIds: card.rows.map((row) => row.customer_id),
+    });
+  };
 
   useEffect(() => {
     if (!selectAllRef.current) return;
@@ -428,11 +458,11 @@ export default function CustomersPage() {
             const Icon = card.icon;
             return (
               <button
-                key={card.label}
+                key={card.key}
                 type="button"
                 className="app-card flex items-start gap-3 p-4 text-left transition hover:border-primary/30 hover:shadow-sm disabled:cursor-default"
-                onClick={() => card.row && navigate(`/sales/customers/${card.row.customer_id}`)}
-                disabled={!card.row}
+                onClick={() => applyIntelligenceFilter(card)}
+                disabled={!card.rows.length}
               >
                 <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${card.tint}`}>
                   <Icon className="h-5 w-5" />
@@ -440,8 +470,8 @@ export default function CustomersPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-muted">{card.label}</p>
                   <p className="mt-1 text-xl font-bold">{card.value}</p>
-                  <p className="mt-1 truncate text-sm font-medium">{card.row?.customer_name ?? "Overview metric"}</p>
-                  <p className="mt-1 text-xs text-muted">{card.row?.customer_number ? `#${card.row.customer_number} · ` : ""}{card.meta}</p>
+                  <p className="mt-1 truncate text-sm font-medium">{card.rows[0]?.customer_name ?? "Overview metric"}</p>
+                  <p className="mt-1 text-xs text-muted">{card.rows[0]?.customer_number ? `#${card.rows[0].customer_number} · ` : ""}{card.meta}</p>
                 </div>
               </button>
             );
@@ -626,6 +656,11 @@ export default function CustomersPage() {
               <X className="h-3 w-3" /> Clear
             </button>
           )}
+          {intelligenceFilter && (
+            <button className="app-button-ghost text-xs" onClick={() => setIntelligenceFilter(null)}>
+              <X className="h-3 w-3" /> {intelligenceFilter.label}
+            </button>
+          )}
           {selectedRows.length > 0 && (
             <button className="app-button-secondary text-danger" onClick={() => void deleteSelectedCustomers()}>
               Delete Selected
@@ -722,7 +757,7 @@ export default function CustomersPage() {
                     </td>
                   </tr>
                 ))}
-              {normalizedCustomers.map((customer) => (
+              {displayedCustomers.map((customer) => (
                 <tr
                   key={customer.id}
                   className="cursor-pointer border-b transition hover:bg-gray-50/60 dark:hover:bg-gray-800/40"
@@ -777,7 +812,7 @@ export default function CustomersPage() {
                   </td>
                 </tr>
               ))}
-              {!isLoading && normalizedCustomers.length === 0 && (
+              {!isLoading && displayedCustomers.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-12 text-center">
                     <div className="mx-auto flex max-w-xs flex-col items-center gap-3">
@@ -785,7 +820,11 @@ export default function CustomersPage() {
                         <Users className="h-6 w-6 text-muted" />
                       </div>
                       <p className="font-semibold">No customers found</p>
-                      <p className="text-sm text-muted">Try adjusting your filters or import/create a new customer.</p>
+                      <p className="text-sm text-muted">
+                        {intelligenceFilter
+                          ? "Try clearing the active intelligence filter."
+                          : "Try adjusting your filters or import/create a new customer."}
+                      </p>
                       <div className="mt-2 flex flex-wrap justify-center gap-2">
                         <button className="app-button-secondary" onClick={() => navigate("/sales/customers/import")}>
                           <FileUp className="h-4 w-4" /> Import Customers

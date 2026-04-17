@@ -54,13 +54,13 @@ export default function CustomerKpiRow({ kpis }: Props) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {cards.map((card) => (
-        <div key={card.label} className="app-card flex items-start gap-3 p-3">
+        <div key={card.label} className="app-card flex min-h-[76px] items-start gap-3 p-3">
           <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl ${card.bgColor}`}>
             <card.icon className={`h-4 w-4 ${card.color}`} />
           </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted truncate">{card.label}</p>
-            <p className="text-lg font-bold leading-tight">{card.value}</p>
+          <div className="min-w-0 flex-1">
+            <p className="line-clamp-2 text-[10px] font-medium uppercase tracking-[0.18em] text-muted">{card.label}</p>
+            <p className="mt-1 text-lg font-bold leading-tight">{card.value}</p>
           </div>
         </div>
       ))}

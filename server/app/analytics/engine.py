@@ -16,6 +16,7 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.models import Account, GLAccount, GLJournalHeader, GLJournalLine, Invoice, Payment
+from app.sql_expressions import month_bucket_label, truncate_datetime
 
 # ---------------------------------------------------------------------------
 # Date helpers
@@ -90,32 +91,20 @@ def period_label(d: date, granularity: Granularity) -> str:
 def _trunc_expr(db: Session, column, granularity: Granularity):
     dialect = db.get_bind().dialect.name
     if granularity == "daily":
-        if dialect == "sqlite":
-            return func.date(column)
-        return func.date_trunc("day", column).cast(db.get_bind().dialect)
+        return truncate_datetime(column, granularity="day", dialect_name=dialect)
     if granularity == "weekly":
-        if dialect == "sqlite":
-            return func.date(column, "weekday 1", "-7 days")
-        return func.date_trunc("week", column)
+        return truncate_datetime(column, granularity="week", dialect_name=dialect)
     if granularity == "monthly":
-        if dialect == "sqlite":
-            return func.strftime("%Y-%m-01", column)
-        return func.date_trunc("month", column)
+        return truncate_datetime(column, granularity="month", dialect_name=dialect)
     if granularity == "quarterly":
-        if dialect == "sqlite":
-            return func.strftime("%Y-", column)  # imprecise; use month_key
-        return func.date_trunc("quarter", column)
+        return truncate_datetime(column, granularity="quarter", dialect_name=dialect)
     # yearly
-    if dialect == "sqlite":
-        return func.strftime("%Y-01-01", column)
-    return func.date_trunc("year", column)
+    return truncate_datetime(column, granularity="year", dialect_name=dialect)
 
 
 def month_expression(db: Session, column):
     dialect = db.get_bind().dialect.name
-    if dialect == "sqlite":
-        return func.strftime("%Y-%m", column)
-    return func.to_char(func.date_trunc("month", column), "YYYY-MM")
+    return month_bucket_label(column, dialect_name=dialect)
 
 
 # ---------------------------------------------------------------------------

@@ -15,7 +15,9 @@ services:
   server:
     build: ./server
     environment:
+      DB_BACKEND: ${DB_BACKEND:-postgres}
       DATABASE_URL: postgresql+psycopg2://bookkeeper:bookkeeper@db:5432/bookkeeper
+      SQLSERVER_URL: ${SQLSERVER_URL:-}
     ports:
       - "8000:8000"
     depends_on:

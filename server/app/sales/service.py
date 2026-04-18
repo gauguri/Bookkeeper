@@ -602,8 +602,22 @@ def get_item_pricing_context(db: Session, *, item_id: int, customer_id: int | No
 
 
 def get_next_invoice_number(db: Session) -> str:
-    result = db.execute(text("SELECT nextval('invoice_number_seq')")).scalar_one()
-    return f"INV-{int(result):06d}"
+    candidates = (
+        db.query(Invoice.invoice_number, Invoice.id)
+        .order_by(Invoice.id.desc())
+        .limit(5000)
+        .all()
+    )
+    max_sequence = 0
+    for invoice_number, invoice_id in candidates:
+        if invoice_id and int(invoice_id) > max_sequence:
+            max_sequence = int(invoice_id)
+        if not invoice_number:
+            continue
+        digits = "".join(ch for ch in str(invoice_number) if ch.isdigit())
+        if digits:
+            max_sequence = max(max_sequence, int(digits))
+    return f"INV-{max_sequence + 1:06d}"
 
 
 def recalculate_invoice_totals(invoice: Invoice) -> None:

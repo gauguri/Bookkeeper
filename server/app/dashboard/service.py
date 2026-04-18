@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.ar.service import get_cash_forecast
 from app.backlog.service import get_backlog_items, get_backlog_summary
 from app.models import Invoice, InvoiceLine, Inventory, Payment, SalesRequest
+from app.sql_expressions import month_bucket_label
 
 OPEN_STATUSES = ("SENT", "SHIPPED", "PARTIALLY_PAID")
 REVENUE_STATUSES = ("SENT", "PAID")
@@ -37,9 +38,7 @@ def _month_key(value: date) -> str:
 
 def _month_expression(db: Session, column):
     dialect = db.get_bind().dialect.name
-    if dialect == "sqlite":
-        return func.strftime("%Y-%m", column)
-    return func.to_char(func.date_trunc("month", column), "YYYY-MM")
+    return month_bucket_label(column, dialect_name=dialect)
 
 
 def _trend_from_rows(months: List[date], rows: List[tuple]) -> List[dict]:

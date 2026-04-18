@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Column,
@@ -15,9 +16,9 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import relationship
 
+from .db import ARRAY_COMPAT as ARRAY
 from .db import Base
 
 
@@ -211,7 +212,7 @@ class GLPostingAudit(Base):
     event_type = Column(String(50), nullable=False)
     event_id = Column(String(120), nullable=False)
     journal_batch_id = Column(Integer, nullable=False)
-    payload = Column(JSONB().with_variant(Text, "sqlite"), nullable=True)
+    payload = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     __table_args__ = (
@@ -1258,7 +1259,7 @@ class AnalyticsSnapshot(Base):
     value = Column(Numeric(18, 4), nullable=True)
     previous_value = Column(Numeric(18, 4), nullable=True)
     target_value = Column(Numeric(18, 4), nullable=True)
-    metadata_json = Column(JSONB, nullable=True)
+    metadata_json = Column(JSON, nullable=True)
     computed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     __table_args__ = (
@@ -1285,8 +1286,8 @@ class DashboardConfig(Base):
 
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    layout = Column(JSONB, nullable=False, default=dict)
-    pinned_kpis = Column(JSONB, nullable=True, default=list)
+    layout = Column(JSON, nullable=False, default=dict)
+    pinned_kpis = Column(JSON, nullable=True, default=list)
     default_period = Column(String(30), nullable=False, default="current_month")
     theme = Column(String(20), nullable=False, default="light")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
@@ -1327,7 +1328,7 @@ class InvItemCategory(Base):
     level = Column(Integer, nullable=False, default=0)
     sort_order = Column(Integer, nullable=False, default=0)
     is_active = Column(Boolean, nullable=False, default=True)
-    inherited_properties = Column(JSONB, nullable=True)
+    inherited_properties = Column(JSON, nullable=True)
     path = Column(String(500), nullable=False, default="/")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -1396,7 +1397,7 @@ class InvWarehouse(Base):
     contact_phone = Column(String(50), nullable=True)
     contact_email = Column(String(255), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
-    operating_hours = Column(JSONB, nullable=True)
+    operating_hours = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
@@ -1533,7 +1534,7 @@ class InvBatch(Base):
     received_date = Column(Date, nullable=True)
     country_of_origin = Column(String(100), nullable=True)
     status = Column(String(20), nullable=False, default="unrestricted")
-    custom_attributes = Column(JSONB, nullable=True)
+    custom_attributes = Column(JSON, nullable=True)
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -1584,7 +1585,7 @@ class InvReasonCode(Base):
     id = Column(Integer, primary_key=True)
     code = Column(String(30), nullable=False, unique=True)
     description = Column(String(255), nullable=False)
-    transaction_types = Column(JSONB, nullable=False, default=list)
+    transaction_types = Column(JSON, nullable=False, default=list)
     requires_approval = Column(Boolean, nullable=False, default=False)
     is_active = Column(Boolean, nullable=False, default=True)
 
@@ -1798,7 +1799,7 @@ class InvPutawayRule(Base):
     name = Column(String(200), nullable=False)
     priority = Column(Integer, nullable=False, default=100)
     rule_type = Column(String(30), nullable=False)
-    criteria = Column(JSONB, nullable=True)
+    criteria = Column(JSON, nullable=True)
     target_zone_id = Column(Integer, ForeignKey("inv_zones.id"), nullable=True)
     target_bin_type = Column(String(20), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
@@ -2016,7 +2017,7 @@ class InvDemandForecast(Base):
     forecast_quantity = Column(Numeric(20, 6), nullable=False, default=0)
     actual_quantity = Column(Numeric(20, 6), nullable=True)
     forecast_accuracy_pct = Column(Numeric(8, 4), nullable=True)
-    parameters = Column(JSONB, nullable=True)
+    parameters = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     item = relationship("Item")

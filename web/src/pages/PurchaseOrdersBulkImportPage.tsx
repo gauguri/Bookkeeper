@@ -204,7 +204,7 @@ export default function PurchaseOrdersBulkImportPage() {
   const errorRows = (preview?.rows ?? []).filter((row) => row.status === "ERROR");
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
+    <section className="w-full space-y-6">
       <div className="space-y-2">
         <button className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-foreground" onClick={() => navigate("/purchasing/po-hub")} type="button">
           <ArrowLeft className="h-4 w-4" /> Back to Procurement Hub

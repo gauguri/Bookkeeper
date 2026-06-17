@@ -1,0 +1,7 @@
+✘ [ERROR] Expected ">" but found end of file
+
+    src/pages/CustomersPage.tsx:917:108:
+      917 │ ...:col-span-2" placeholder="Customer Name *" value={form.name} onC
+          │                                                                    ^
+          ╵                                                                    >
+

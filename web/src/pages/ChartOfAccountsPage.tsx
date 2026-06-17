@@ -187,7 +187,7 @@ export default function ChartOfAccountsPage() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Accounting</p>
@@ -265,7 +265,7 @@ export default function ChartOfAccountsPage() {
               <select className="app-input" value={form.parent_account_id} onChange={(event) => setForm({ ...form, parent_account_id: event.target.value })}>
                 <option value="">None</option>
                 {parentOptions.map((account) => (
-                  <option key={account.id} value={account.id}>{account.code ? `${account.code} · ${account.name}` : account.name}</option>
+                  <option key={account.id} value={account.id}>{account.code ? `${account.code} ï¿½ ${account.name}` : account.name}</option>
                 ))}
               </select>
             </label>

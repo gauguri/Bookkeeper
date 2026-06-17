@@ -252,17 +252,27 @@ def _upsert_numbered_account(
     parent: Account,
     account_type: str,
 ) -> Account:
-    account = db.query(Account).filter(Account.company_id == company_id, Account.code == code).first()
-    if not account:
-        # Reconcile pre-existing chart rows that were seeded before account codes were introduced.
-        account = db.query(Account).filter(Account.company_id == company_id, Account.name == name).first()
-    if account:
-        account.code = code
-        account.name = name
+    by_code = db.query(Account).filter(Account.company_id == company_id, Account.code == code).first()
+    by_name = db.query(Account).filter(Account.company_id == company_id, Account.name == name).first()
+
+    # Prefer the row that already carries the target name as canonical (the GL
+    # engine resolves accounts by name as well as code), then fall back to the
+    # row matched by code.
+    account = by_name or by_code
+    if account is not None:
+        # Only (re)assign name/code when doing so will not collide with a
+        # *different* existing row — migrations and the seed can disagree on
+        # which code maps to a given name, and blindly renaming would violate
+        # uq_account_company_name / uq_account_company_code.
+        if by_name is None or by_name is account:
+            account.name = name
+        if by_code is None or by_code is account:
+            account.code = code
         account.type = account_type
         account.parent_id = parent.id
         account.is_active = True
         account.normal_balance = _normal_balance(account_type)
+        db.flush()
         return account
 
     account = Account(

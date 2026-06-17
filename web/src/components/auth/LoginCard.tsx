@@ -26,17 +26,17 @@ export function LoginCard({
 
 
   return (
-    <section className="bedrock-login-panel relative w-full max-w-md rounded-2xl border p-6 sm:p-8" aria-label="Login panel">
-      <div className="mb-6 space-y-2">
-        <p className="text-center text-4xl font-semibold tracking-tight text-[#1798d5]">{APP_NAME}</p>
-        <p className="text-center text-sm text-[var(--bedrock-muted)]">Sign in to your Bedrock workspace</p>
+    <section className="bedrock-login-panel relative w-full max-w-xl rounded-2xl border p-8 sm:p-12" aria-label="Login panel">
+      <div className="mb-8 space-y-2">
+        <p className="text-center text-5xl font-semibold tracking-tight text-[#1798d5]">{APP_NAME}</p>
+        <p className="text-center text-base text-[var(--bedrock-muted)]">Sign in to your Bedrock workspace</p>
       </div>
 
-      <form className="space-y-4" onSubmit={onSubmit}>
+      <form className="space-y-5" onSubmit={onSubmit}>
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-[var(--bedrock-label)]" htmlFor="login-email">Username</label>
+          <label className="text-[15px] font-medium text-[var(--bedrock-label)]" htmlFor="login-email">Username</label>
           <div className="relative">
-            <Mail aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Mail aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
             <input
               aria-invalid={Boolean(error)}
               autoComplete="username"
@@ -53,9 +53,9 @@ export function LoginCard({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-[var(--bedrock-label)]" htmlFor="login-password">Password</label>
+          <label className="text-[15px] font-medium text-[var(--bedrock-label)]" htmlFor="login-password">Password</label>
           <div className="relative">
-            <LockKeyhole aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <LockKeyhole aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
             <input
               aria-invalid={Boolean(error)}
               autoComplete="current-password"

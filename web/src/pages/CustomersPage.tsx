@@ -127,6 +127,8 @@ export default function CustomersPage() {
     label: string;
     customerIds: number[];
   } | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const filters: CustomerFilters = useMemo(
@@ -164,7 +166,20 @@ export default function CustomersPage() {
     }),
     [displayedCustomers],
   );
-  const visibleCustomerIds = useMemo(() => displayedCustomers.map((customer) => customer.id), [displayedCustomers]);
+  const totalCustomers = displayedCustomers.length;
+  const totalPages = Math.max(1, Math.ceil(totalCustomers / pageSize));
+  // Keep the page in range when the filtered set or page size changes.
+  useEffect(() => {
+    setPage(1);
+  }, [search, tierFilter, statusFilter, sortBy, sortDir, intelligenceFilter, pageSize]);
+  const safePage = Math.min(page, totalPages);
+  const pageStartIndex = (safePage - 1) * pageSize;
+  const pagedCustomers = useMemo(
+    () => displayedCustomers.slice(pageStartIndex, pageStartIndex + pageSize),
+    [displayedCustomers, pageStartIndex, pageSize],
+  );
+
+  const visibleCustomerIds = useMemo(() => pagedCustomers.map((customer) => customer.id), [pagedCustomers]);
   const allVisibleSelected = visibleCustomerIds.length > 0 && visibleCustomerIds.every((id) => selectedRows.includes(id));
   const someVisibleSelected = visibleCustomerIds.some((id) => selectedRows.includes(id));
   const selectedPeriodLabel = PERIOD_OPTIONS.find((option) => option.value === intelligencePeriod)?.label ?? "YTD";
@@ -757,7 +772,7 @@ export default function CustomersPage() {
                     </td>
                   </tr>
                 ))}
-              {displayedCustomers.map((customer) => (
+              {pagedCustomers.map((customer) => (
                 <tr
                   key={customer.id}
                   className="cursor-pointer border-b transition hover:bg-gray-50/60 dark:hover:bg-gray-800/40"
@@ -840,6 +855,51 @@ export default function CustomersPage() {
             </tbody>
           </table>
         </div>
+        {!isLoading && totalCustomers > 0 && (
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm sm:flex-row">
+            <div className="flex items-center gap-2 text-muted">
+              <span className="tabular-nums">
+                Showing {pageStartIndex + 1}–{Math.min(pageStartIndex + pageSize, totalCustomers)} of {totalCustomers.toLocaleString()}
+              </span>
+              <span className="hidden sm:inline">·</span>
+              <label className="flex items-center gap-2">
+                <span>Rows per page</span>
+                <select
+                  className="app-input h-8 py-0"
+                  value={pageSize}
+                  onChange={(event) => setPageSize(Number(event.target.value))}
+                >
+                  {[25, 50, 100].map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                className="app-button-secondary h-8 px-3 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={safePage <= 1}
+                type="button"
+              >
+                Previous
+              </button>
+              <span className="tabular-nums text-muted">
+                Page {safePage} of {totalPages}
+              </span>
+              <button
+                className="app-button-secondary h-8 px-3 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                disabled={safePage >= totalPages}
+                type="button"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {showForm && (

@@ -180,7 +180,7 @@ export default function ChartOfAccountsBulkImportPage() {
   const importedAccounts = preview?.imported_accounts ?? [];
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
+    <section className="w-full space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <button className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-foreground" onClick={() => navigate("/accounts")} type="button">

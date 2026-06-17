@@ -228,7 +228,7 @@ export default function ReplenishmentWorkbenchPage() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
+    <section className="w-full space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <button className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-foreground" onClick={() => navigate("/inventory")} type="button">
@@ -308,7 +308,7 @@ export default function ReplenishmentWorkbenchPage() {
         </div>
         <div className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-muted">
           <p className="font-medium text-foreground">Selected replenishment run</p>
-          <p className="mt-1">{selectedCount} lines selected • {formatCurrency(selectedValue)} estimated spend</p>
+          <p className="mt-1">{selectedCount} lines selected ï¿½ {formatCurrency(selectedValue)} estimated spend</p>
         </div>
       </div>
 
@@ -336,7 +336,7 @@ export default function ReplenishmentWorkbenchPage() {
                     </span>
                   </div>
                   <p className="text-sm text-muted">
-                    {group.recommendation_count} line{group.recommendation_count === 1 ? "" : "s"} • {group.lead_time_days ? `${group.lead_time_days}d lead time` : "Lead time not set"} • {formatCurrency(group.total_estimated_order_value)} estimated order value
+                    {group.recommendation_count} line{group.recommendation_count === 1 ? "" : "s"} ï¿½ {group.lead_time_days ? `${group.lead_time_days}d lead time` : "Lead time not set"} ï¿½ {formatCurrency(group.total_estimated_order_value)} estimated order value
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

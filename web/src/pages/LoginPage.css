@@ -42,10 +42,11 @@
 
 .bedrock-input {
   width: 100%;
-  border-radius: 0.55rem;
+  border-radius: 0.6rem;
   border: 1px solid #cbd5e1;
   background: #ffffff;
-  padding: 0.68rem 0.82rem 0.68rem 2.25rem;
+  padding: 0.95rem 1rem 0.95rem 2.85rem;
+  font-size: 1.02rem;
   color: #0f172a;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
@@ -70,10 +71,10 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.42rem;
+  border-radius: 0.5rem;
   background: linear-gradient(180deg, var(--bedrock-accent), var(--bedrock-accent-2));
-  padding: 0.72rem 1.15rem;
-  font-size: 0.82rem;
+  padding: 0.95rem 1.25rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #ffffff;

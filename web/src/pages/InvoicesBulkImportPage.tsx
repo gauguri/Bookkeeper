@@ -34,6 +34,8 @@ type SalesImportSummary = {
   skip_count: number;
   sales_rows: number;
   line_rows: number;
+  returned_row_count?: number;
+  rows_truncated?: boolean;
 };
 
 type SalesImportRowResult = {
@@ -198,10 +200,12 @@ export default function InvoicesBulkImportPage() {
     }
   };
 
+  const RENDER_ROW_CAP = 500;
   const errorRows = (preview?.rows ?? []).filter((row) => row.status === "ERROR");
+  const rowsToRender = (errorRows.length ? errorRows : preview?.rows ?? []).slice(0, RENDER_ROW_CAP);
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
+    <section className="w-full space-y-6">
       <div className="space-y-2">
         <button className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-foreground" onClick={() => navigate("/invoices")} type="button">
           <ArrowLeft className="h-4 w-4" /> Back to Invoices
@@ -390,7 +394,7 @@ export default function InvoicesBulkImportPage() {
                   <span>Key</span>
                   <span>Issue</span>
                 </div>
-                {(errorRows.length ? errorRows : preview.rows).map((row) => (
+                {rowsToRender.map((row) => (
                   <div key={`${row.source}-${row.row_number}-${row.sales_order_number ?? row.item_code ?? ""}`} className="grid grid-cols-[0.8fr_0.7fr_0.9fr_0.9fr_0.8fr_2fr] gap-3 border-t border-border px-4 py-3 text-sm">
                     <span className="font-medium">{row.source === "SALES" ? "Sales" : "Sales Line"}</span>
                     <span>{row.row_number}</span>
@@ -401,6 +405,14 @@ export default function InvoicesBulkImportPage() {
                   </div>
                 ))}
               </div>
+
+              {(preview.summary.rows_truncated || (preview.summary.total_rows ?? 0) > rowsToRender.length) ? (
+                <p className="text-xs text-muted">
+                  Showing {rowsToRender.length.toLocaleString()} of {preview.summary.total_rows.toLocaleString()} rows
+                  {errorRows.length ? " (errors prioritized)" : ""}. The summary counts above reflect the full file. Resolve flagged
+                  rows and re-validate to see the next batch.
+                </p>
+              ) : null}
 
               {preview.imported_invoices.length > 0 ? (
                 <div className="rounded-2xl border border-emerald-300/40 bg-emerald-500/5 px-4 py-3">

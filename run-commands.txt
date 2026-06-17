@@ -1,3 +1,5 @@
+git pull origin main
+docker compose exec server python /app/scripts/closeout_legacy_invoices.py --from-date 2001-01-01 --through 2024-12-31 --apply
 docker compose down
 docker compose up -d --build
 docker compose run --rm server alembic upgrade head

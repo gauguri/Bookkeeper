@@ -58,6 +58,11 @@ class SalesImportSummary(BaseModel):
     skip_count: int
     sales_rows: int
     line_rows: int
+    # Number of detailed rows actually returned in the response (the full set is
+    # capped to keep the payload and the browser table responsive on large
+    # legacy imports). `summary` counts above always reflect the full dataset.
+    returned_row_count: int = 0
+    rows_truncated: bool = False
 
 
 class SalesImportRowResult(BaseModel):
@@ -178,6 +183,21 @@ LINE_SAMPLE_CSV = "\n".join(
         '3078,1267,9,$240.00,"$2,160.00",ABRAMOV 2010236,SHIPPED,TRUE,,ABRAMOV 2010236,$0.00,TRUE,5386,,,,,,,0,$0.00,FALSE',
     ]
 )
+
+
+# Cap on the number of detailed result rows returned to the client. Legacy
+# imports can produce 100k+ rows; serializing and rendering all of them is what
+# made the workbench appear to "hang". Errors and skips are prioritized so the
+# user still sees everything actionable.
+MAX_RESULT_ROWS = 500
+
+
+def _cap_result_rows(rows: list["SalesImportRowResult"]) -> tuple[list["SalesImportRowResult"], bool]:
+    if len(rows) <= MAX_RESULT_ROWS:
+        return rows, False
+    # Stable sort: ERROR rows first, then SKIP, then the rest — preserving file order within each group.
+    ordered = sorted(rows, key=lambda r: (r.status != "ERROR", r.action != "SKIP"))
+    return ordered[:MAX_RESULT_ROWS], True
 
 
 def _normalize_nullable_string(value: Any) -> Optional[str]:
@@ -733,9 +753,13 @@ def get_sales_import_format() -> SalesImportFormatResponse:
 @router.post("/import-preview", response_model=SalesImportResponse)
 def preview_sales_import(payload: SalesImportRequest, db: Session = Depends(get_db)) -> SalesImportResponse:
     analysis = _analyze_sales_import(payload, db)
+    summary: SalesImportSummary = analysis["summary"]
+    capped_rows, truncated = _cap_result_rows(analysis["rows"])
+    summary.returned_row_count = len(capped_rows)
+    summary.rows_truncated = truncated
     return SalesImportResponse(
-        summary=analysis["summary"],
-        rows=analysis["rows"],
+        summary=summary,
+        rows=capped_rows,
         imported_invoices=[],
     )
 
@@ -798,8 +822,11 @@ def execute_sales_import(payload: SalesImportRequest, db: Session = Depends(get_
         ))
 
     db.commit()
+    capped_rows, truncated = _cap_result_rows(analysis["rows"])
+    summary.returned_row_count = len(capped_rows)
+    summary.rows_truncated = truncated
     return SalesImportResponse(
         summary=summary,
-        rows=analysis["rows"],
+        rows=capped_rows,
         imported_invoices=imported_records,
     )
